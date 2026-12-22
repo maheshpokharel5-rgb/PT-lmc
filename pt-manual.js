@@ -53,7 +53,7 @@ function manualCalc(){
  if(rows.length&&!valid)issues.push('संरचना दर जाँच्नुहोस्।');
  manualResults=valid?rows:[];
  const sum=k=>valid?rows.reduce((a,r)=>a+r[k],0):null;
- for(const [id,k] of [['manualTax','t'],['manualPenalty','pen'],['manualService','service'],['manualTotal','total']])$(id).textContent=rs(sum(k));
+ for(const [id,k] of [['manualTax','t'],['manualPenalty','pen'],['manualService','service'],['manualEnvironment','environment'],['manualFire','fire'],['manualElectric','electric'],['manualRenewal','renewal'],['manualTotal','total']])$(id).textContent=rs(sum(k));
  $('manualStatus').classList.toggle('hidden',valid);$('manualStatus').classList.toggle('error',issues.length>0&&raw!=='');
  $('manualStatus').textContent=issues.join(' | ')||'जग्गाको मूल्याङ्कन र आर्थिक वर्ष प्रविष्ट गर्नुहोस्।';
  const keys=['land','gross','annual','dep','net','value','t','pen','service','total'];
