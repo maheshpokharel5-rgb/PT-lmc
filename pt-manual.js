@@ -1,0 +1,78 @@
+"use strict";
+/* Manual land valuation: workbook B5 is a fixed total used for every selected FY. */
+function manualReport(land,houses,start,end){
+ if(!Number.isFinite(land)||land<0||!ORIGINAL.years.includes(start)||!ORIGINAL.years.includes(end)||fy(start)>fy(end))return [];
+ return report([],houses,start,end).map(row=>{
+  const value=row.net===null?null:land+row.net;
+  const t=value===null?null:tax(value,fy(row.y));
+  const pen=t===null?null:(fy(row.y)<=2081?t*.15:0);
+  return {...row,land,value,t,pen,total:t===null?null:t+pen};
+ });
+}
+let manualSeq=0,manualResults=[];
+function manualRenumber(){
+ let rows=[...$('manualHouseRows').children];
+ rows.forEach((el,i)=>el.querySelector('.num').textContent=i+1);
+ $('manualHouseCount').textContent='('+rows.length+'/१५)';
+ $('manualAddHouse').disabled=rows.length>=15;
+}
+function manualAddHouse(){
+ const parent=$('manualHouseRows');if(parent.children.length>=15)return;
+ const id='manual-house-'+(++manualSeq);
+ const el=document.createElement('article');el.className='entry manual-entry';
+ el.innerHTML='<div class="entry-top"><button type="button" class="entry-toggle" aria-controls="'+id+'" aria-expanded="true"><span class="num"></span><span class="entry-heading"><span class="entry-title">संरचनाको विवरण</span><span class="entry-summary" data-mo="summary">विवरण राख्नुहोस्</span></span><span class="entry-amount" data-mo="amount"></span><span class="chevron" aria-hidden="true"></span></button><button class="small danger remove no-print" type="button">हटाउने</button></div><div class="entry-body" id="'+id+'"><div class="grid house-select-grid"><label>निर्माण आ.व.<select data-manual="built">'+opts(data.buildYears)+'</select></label><label>संरचनाको प्रकार<select data-manual="type">'+opts(data.houses.map(x=>x.name))+'</select></label><label>क्षेत्रफल (वर्गफिट)<input data-manual="sqft" type="number" min="0" step="any" placeholder="०"></label><label>वैकल्पिक दर<select data-manual="alt">'+opts(data.houses.map(x=>x.name),'आवश्यक भए मात्र')+'</select></label></div><div class="manual-house-value"><span>अन्तिम संरचना मूल्य (ह्रासअघि / खुद मूल्य)</span><b data-mo="value">—</b></div><p class="status" data-mo="error"></p></div>';
+ for(const row of parent.children)setEntryOpen(row,false);
+ parent.append(el);setEntryOpen(el,true);
+ el.querySelector('.entry-toggle').onclick=()=>{const open=!el.classList.contains('is-open');for(const row of parent.children)setEntryOpen(row,false);if(open)setEntryOpen(el,true)};
+ el.querySelector('.remove').onclick=()=>{const wasOpen=el.classList.contains('is-open'),next=el.nextElementSibling||el.previousElementSibling;el.remove();if(wasOpen&&next)setEntryOpen(next,true);manualRenumber();manualCalc()};
+ el.addEventListener('input',manualCalc);el.addEventListener('change',manualCalc);manualRenumber();manualCalc();
+}
+function manualCalc(){
+ const raw=$('manualLand').value,land=Number(raw),start=$('manualStart').value,end=$('manualEnd').value,issues=[],houses=[];
+ const periodOk=ORIGINAL.years.includes(start)&&ORIGINAL.years.includes(end)&&fy(start)<=fy(end);
+ if(raw===''||!Number.isFinite(land)||land<0)issues.push('जग्गाको जम्मा मूल्याङ्कन रकम राख्नुहोस् (जग्गा नभए ०)।');
+ if(!periodOk)issues.push('सुरु र अन्तिम आर्थिक वर्ष जाँच्नुहोस्।');
+ [...$('manualHouseRows').children].forEach((el,i)=>{
+  const v=Object.fromEntries(['built','type','sqft','alt'].map(k=>[k,el.querySelector('[data-manual="'+k+'"]').value]));
+  const active=Object.values(v).some(x=>x!==''),rate=data.houses.find(x=>x.name===(v.alt||v.type)),h={rate,built:fy(v.built),sqft:Number(v.sqft)};
+  let error='',value=null;
+  if(active){
+   if(!v.built||!v.type||!rate)error='निर्माण आ.व. र प्रकार छान्नुहोस्।';
+   else if(!Number.isFinite(h.sqft)||h.sqft<=0)error='क्षेत्रफल वर्गफिटमा राख्नुहोस्।';
+   else if(periodOk&&ORIGINAL.years.filter(y=>fy(y)>=fy(start)&&fy(y)<=fy(end)).some(y=>houseValue(h,fy(y))===null))error='दर वा ह्रासकट्टी जाँच्नुहोस्।';
+   if(!error){houses.push(h);if(periodOk)value=houseValue(h,fy(end))}
+   else issues.push('संरचना '+(i+1)+': '+error);
+  }
+  const summary=[v.type,v.built?v.built+' आ.व.':'',v.sqft?Number(v.sqft).toLocaleString('en-IN')+' वर्गफिट':'',error].filter(Boolean).join(' · ');
+  el.querySelector('[data-mo=summary]').textContent=summary||'विवरण राख्नुहोस्';
+  el.querySelector('[data-mo=amount]').textContent=value?rs(value.net):'';
+  el.querySelector('[data-mo=value]').textContent=value?rs(value.gross)+' / खुद '+rs(value.net):'—';
+  el.querySelector('[data-mo=error]').textContent=error;
+ });
+ const rows=issues.length?[]:manualReport(land,houses,start,end),valid=rows.length>0&&rows.every(r=>r.total!==null);
+ if(rows.length&&!valid)issues.push('संरचना दर जाँच्नुहोस्।');
+ manualResults=valid?rows:[];
+ const sum=k=>valid?rows.reduce((a,r)=>a+r[k],0):null;
+ for(const [id,k] of [['manualTax','t'],['manualPenalty','pen'],['manualTotal','total']])$(id).textContent=rs(sum(k));
+ $('manualStatus').classList.toggle('hidden',valid);$('manualStatus').classList.toggle('error',issues.length>0&&raw!=='');
+ $('manualStatus').textContent=issues.join(' | ')||'जग्गाको मूल्याङ्कन र आर्थिक वर्ष प्रविष्ट गर्नुहोस्।';
+ const keys=['land','gross','annual','dep','net','value','t','pen','total'];
+ $('manualAnnual').innerHTML=valid?rows.map(r=>'<tr><td>'+esc(r.y)+'</td>'+keys.map(k=>'<td>'+money(r[k])+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="10" style="text-align:center;padding:20px">पूर्ण विवरण राखेपछि वर्षगत हिसाब देखिन्छ।</td></tr>';
+ $('manualAnnualTotal').innerHTML=valid?'<tr><td colspan="7">जम्मा कर तथा जरिवाना</td><td>'+money(sum('t'))+'</td><td>'+money(sum('pen'))+'</td><td>'+money(sum('total'))+'</td></tr>':'';
+ $('manualCsv').disabled=!valid;
+}
+function manualReset(){
+ if(!confirm('PT Manual फारम खाली गर्ने?'))return;
+ $('manualLand').value='';$('manualStart').value='2073/74';$('manualEnd').value='2083/84';$('manualHouseRows').textContent='';manualAddHouse();
+}
+function manualCsv(){
+ if(!manualResults.length)return;
+ const rowKeys=['land','gross','annual','dep','net','value','t','pen','total'];
+ const rows=[['PT Manual — सम्पत्ति कर'],['आ.व.','जग्गा मूल्य','संरचना मूल्य','वार्षिक ह्रास','सञ्चित ह्रास','खुद संरचना','जम्मा मूल्याङ्कन','कर','जरिवाना','जम्मा'],...manualResults.map(r=>[r.y,...rowKeys.map(k=>r[k])]),['जम्मा','','','','','','',...['t','pen','total'].map(k=>manualResults.reduce((a,r)=>a+r[k],0))]];
+ download('Lalitpur_PT_Manual.csv','\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');
+}
+$('manualStart').innerHTML=opts(ORIGINAL.years);$('manualEnd').innerHTML=opts(ORIGINAL.years);$('manualStart').value='2073/74';$('manualEnd').value='2083/84';
+$('manualLand').oninput=manualCalc;$('manualStart').onchange=manualCalc;$('manualEnd').onchange=manualCalc;
+$('manualAddHouse').onclick=manualAddHouse;$('manualReset').onclick=manualReset;$('manualCsv').onclick=manualCsv;$('manualPrint').onclick=()=>window.print();
+$('reset').onclick=()=>{if(!$('manualPanel').classList.contains('hidden'))manualReset();else if(!$('malpotPanel').classList.contains('hidden'))malReset();else reset()};
+manualAddHouse();
