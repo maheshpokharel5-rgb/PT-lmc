@@ -56,7 +56,7 @@ function manualCalc(){
  if(rows.length&&!valid)issues.push('संरचना दर जाँच्नुहोस्।');
  manualResults=valid?rows:[];
  const sum=k=>valid?rows.reduce((a,r)=>a+r[k],0):null;
- for(const [id,k] of [['manualTax','t'],['manualPenalty','pen'],['manualService','service'],['manualTotal','total']])$(id).textContent=rs(sum(k));renderFeeSummary('manual',rows,valid,start,end);renderPayment('manual',sum('total'),paymentValue('manualPriorPaid'));const priorPaid=paymentValue('manualPriorPaid'),paymentOk=Number.isFinite(priorPaid)&&priorPaid>=0;if(!paymentOk)issues.push('पहिले तिरेको रकम शून्य वा बढी राख्नुहोस्।');
+ for(const [id,k] of [['manualTax','t'],['manualPenalty','pen'],['manualService','service'],['manualTotal','total']])$(id).textContent=rs(sum(k));renderFeeSummary('manual',rows,valid,start,end);renderAnnualFees('manual',rows,valid);renderPayment('manual',sum('total'),paymentValue('manualPriorPaid'));const priorPaid=paymentValue('manualPriorPaid'),paymentOk=Number.isFinite(priorPaid)&&priorPaid>=0;if(!paymentOk)issues.push('पहिले तिरेको रकम शून्य वा बढी राख्नुहोस्।');
  $('manualStatus').classList.toggle('hidden',valid&&paymentOk);$('manualStatus').classList.toggle('error',issues.length>0&&raw!=='');
  $('manualStatus').textContent=issues.join(' | ')||'जग्गाको मूल्याङ्कन र आर्थिक वर्ष प्रविष्ट गर्नुहोस्।';
  const keys=['land','gross','annual','dep','net','value','t','pen','service','total'];
@@ -72,7 +72,7 @@ function manualCsv(){
  if(!manualResults.length||$('manualCsv').disabled)return;
  const rowKeys=['land','gross','annual','dep','net','value','t','pen','service','total'];
  const rows=[['PT Manual — सम्पत्ति कर'],['आ.व.','जग्गा मूल्य','संरचना मूल्य','वार्षिक ह्रास','सञ्चित ह्रास','खुद संरचना','जम्मा मूल्याङ्कन','कर','जरिवाना','सेवा शुल्क','जम्मा'],...manualResults.map(r=>[r.y,...rowKeys.map(k=>r[k])]),['जम्मा','','','','','','',...['t','pen','service','total'].map(k=>manualResults.reduce((a,r)=>a+r[k],0))]];
- const paid=paymentValue('manualPriorPaid'),pay=paymentBalance(manualResults.reduce((s,r)=>s+r.total,0),paid);rows.push(['पहिले तिरेको रकम',paid],['बाँकी तिर्नुपर्ने रकम',pay.balance],['बढी तिरेको रकम',pay.credit]);download('Lalitpur_PT_Manual.csv','\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');
+ const paid=paymentValue('manualPriorPaid'),pay=paymentBalance(manualResults.reduce((s,r)=>s+r.total,0),paid);rows.push(...feeCsvRows(manualResults));rows.push(['पहिले तिरेको रकम',paid],['बाँकी तिर्नुपर्ने रकम',pay.balance],['बढी तिरेको रकम',pay.credit]);download('Lalitpur_PT_Manual.csv','\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');
 }
 $('manualStart').innerHTML=opts(ORIGINAL.years);$('manualEnd').innerHTML=opts(ORIGINAL.years);$('manualStart').value='2073/74';$('manualEnd').value='2082/83';
 $('manualLand').oninput=manualCalc;$('manualPriorPaid').oninput=manualCalc;$('manualStart').onchange=manualCalc;$('manualEnd').onchange=manualCalc;
