@@ -20,7 +20,7 @@ function manualAddHouse(){
  const parent=$('manualHouseRows');if(parent.children.length>=15)return;
  const id='manual-house-'+(++manualSeq);
  const el=document.createElement('article');el.className='entry manual-entry';
- el.innerHTML='<div class="entry-top"><button type="button" class="entry-toggle" aria-controls="'+id+'" aria-expanded="true"><span class="num"></span><span class="entry-heading"><span class="entry-title">संरचनाको विवरण</span><span class="entry-summary" data-mo="summary">विवरण राख्नुहोस्</span></span><span class="entry-amount" data-mo="amount"></span><span class="chevron" aria-hidden="true"></span></button><button class="small danger remove no-print" type="button">हटाउने</button></div><div class="entry-body" id="'+id+'"><div class="grid house-select-grid"><label>निर्माण आ.व.<select data-manual="built">'+opts(data.buildYears)+'</select></label><label>संरचनाको प्रकार<select data-manual="type">'+opts(data.houses.map(x=>x.name))+'</select></label><label>क्षेत्रफल (वर्गफिट)<input data-manual="sqft" type="number" min="0" step="any" placeholder="०"></label><label>वैकल्पिक दर<select data-manual="alt">'+opts(data.houses.map(x=>x.name),'आवश्यक भए मात्र')+'</select></label></div><div class="manual-house-value"><span>अन्तिम संरचना मूल्य (ह्रासअघि / खुद मूल्य)</span><b data-mo="value">—</b></div><p class="status" data-mo="error"></p></div>';
+ el.innerHTML='<div class="entry-top"><button type="button" class="entry-toggle" aria-controls="'+id+'" aria-expanded="true"><span class="num"></span><span class="entry-heading"><span class="entry-title">संरचनाको विवरण</span><span class="entry-summary" data-mo="summary">विवरण राख्नुहोस्</span></span><span class="entry-amount" data-mo="amount"></span><span class="chevron" aria-hidden="true"></span></button><button class="small danger remove no-print" type="button">हटाउने</button></div><div class="entry-body" id="'+id+'"><div class="grid house-select-grid"><label class="required-field">निर्माण आ.व.<select required data-manual="built">'+opts(data.buildYears)+'</select></label><label class="required-field">संरचनाको प्रकार<select required data-manual="type">'+opts(data.houses.map(x=>x.name))+'</select></label><label class="required-field">क्षेत्रफल (वर्गफिट)<input required data-manual="sqft" type="number" min="0" step="any" placeholder="०"></label><label>वैकल्पिक दर<select data-manual="alt">'+opts(data.houses.map(x=>x.name),'आवश्यक भए मात्र')+'</select></label></div><div class="manual-house-value"><span>अन्तिम संरचना मूल्य (ह्रासअघि / खुद मूल्य)</span><b data-mo="value">—</b></div><p class="status" data-mo="error"></p></div>';
  for(const row of parent.children)setEntryOpen(row,false);
  parent.append(el);setEntryOpen(el,true);
  el.querySelector('.entry-toggle').onclick=()=>{const open=!el.classList.contains('is-open');for(const row of parent.children)setEntryOpen(row,false);if(open)setEntryOpen(el,true)};
@@ -63,7 +63,7 @@ function manualCalc(){
 }
 function manualReset(){
  if(!confirm('PT Manual फारम खाली गर्ने?'))return;
- $('manualLand').value='';$('manualStart').value='2073/74';$('manualEnd').value='2083/84';$('manualHouseRows').textContent='';manualAddHouse();
+ $('manualLand').value='';$('manualStart').value='2073/74';$('manualEnd').value='2082/83';$('manualHouseRows').textContent='';manualAddHouse();
 }
 function manualCsv(){
  if(!manualResults.length)return;
@@ -71,7 +71,7 @@ function manualCsv(){
  const rows=[['PT Manual — सम्पत्ति कर'],['आ.व.','जग्गा मूल्य','संरचना मूल्य','वार्षिक ह्रास','सञ्चित ह्रास','खुद संरचना','जम्मा मूल्याङ्कन','कर','जरिवाना','जम्मा'],...manualResults.map(r=>[r.y,...rowKeys.map(k=>r[k])]),['जम्मा','','','','','','',...['t','pen','total'].map(k=>manualResults.reduce((a,r)=>a+r[k],0))]];
  download('Lalitpur_PT_Manual.csv','\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');
 }
-$('manualStart').innerHTML=opts(ORIGINAL.years);$('manualEnd').innerHTML=opts(ORIGINAL.years);$('manualStart').value='2073/74';$('manualEnd').value='2083/84';
+$('manualStart').innerHTML=opts(ORIGINAL.years);$('manualEnd').innerHTML=opts(ORIGINAL.years);$('manualStart').value='2073/74';$('manualEnd').value='2082/83';
 $('manualLand').oninput=manualCalc;$('manualStart').onchange=manualCalc;$('manualEnd').onchange=manualCalc;
 $('manualAddHouse').onclick=manualAddHouse;$('manualReset').onclick=manualReset;$('manualCsv').onclick=manualCsv;$('manualPrint').onclick=()=>window.print();
 $('reset').onclick=()=>{if(!$('manualPanel').classList.contains('hidden'))manualReset();else if(!$('malpotPanel').classList.contains('hidden'))malReset();else reset()};
