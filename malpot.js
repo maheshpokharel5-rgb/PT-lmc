@@ -40,6 +40,7 @@ function malAnnual(results,d=malData){
 // DOM
 let malSeq=0,malExportRows=[],malAnnualRows=[];
 const malYears=[...MAL_ORIGINAL.years].reverse();
+const MAL_DEFAULT_END='2082/2083';
 const malKeys=['plot','class','start','end','rop','ana','paisa','dam','sqft'];
 function malField(el,k){return el.querySelector('[data-m="'+k+'"]').value}
 function malSet(el,k,v){el.querySelector('[data-mo="'+k+'"]').textContent=v}
@@ -50,7 +51,8 @@ function malAdd(){
  const box=$('malRows');if(box.children.length>=30)return;
  const el=document.createElement('article'),id='mal-entry-'+(++malSeq);
  el.className='entry mal-entry';
- el.innerHTML='<div class="entry-top"><button type="button" class="entry-toggle" aria-controls="'+id+'" aria-expanded="true"><span class="num"></span><span class="entry-heading"><span class="entry-title">जग्गाको विवरण</span><span class="entry-summary" data-mo="summary">विवरण राख्नुहोस्</span></span><span class="entry-amount" data-mo="amount"></span><span class="chevron" aria-hidden="true"></span></button><button type="button" class="small danger remove no-print">हटाउने</button></div><div class="entry-body" id="'+id+'"><div class="grid mal-select-grid"><label>कित्ता नं.<input data-m="plot" type="text" placeholder="वैकल्पिक" autocomplete="off"></label><label>जग्गाको वर्ग<select data-m="class">'+opts(MAL_ORIGINAL.classes,'वर्ग छान्नुहोस्')+'</select></label><label>सुरु आ.व.<select data-m="start">'+opts(malYears,'वर्ष छान्नुहोस्')+'</select></label><label>अन्तिम आ.व.<select data-m="end">'+opts(malYears,'वर्ष छान्नुहोस्')+'</select></label></div><div class="grid g5 area-fields">'+[['rop','रोपनी'],['ana','आना'],['paisa','पैसा'],['dam','दाम'],['sqft','वा वर्गफिट']].map(([k,t])=>'<label>'+t+'<input data-m="'+k+'" type="number" min="0" '+(k==='ana'?'max="15"':k==='paisa'||k==='dam'?'max="3"':'')+' step="'+(k==='sqft'?'any':'1')+'" placeholder="०"></label>').join('')+'</div><div class="mal-results"><div><span>कुल रोपनी</span><b data-mo="area">—</b></div><div><span>मूल कर</span><b data-mo="base">—</b></div><div><span>जरिवाना</span><b data-mo="penalty">—</b></div><div class="mal-result-total"><span>जम्मा मालपोत</span><b data-mo="total">—</b></div></div><p class="status" data-mo="error"></p></div>';
+ el.innerHTML='<div class="entry-top"><button type="button" class="entry-toggle" aria-controls="'+id+'" aria-expanded="true"><span class="num"></span><span class="entry-heading"><span class="entry-title">जग्गाको विवरण</span><span class="entry-summary" data-mo="summary">विवरण राख्नुहोस्</span></span><span class="entry-amount" data-mo="amount"></span><span class="chevron" aria-hidden="true"></span></button><button type="button" class="small danger remove no-print">हटाउने</button></div><div class="entry-body" id="'+id+'"><div class="grid mal-select-grid"><label>कित्ता नं.<input data-m="plot" type="text" placeholder="वैकल्पिक" autocomplete="off"></label><label class="required-field">जग्गाको वर्ग<select required data-m="class">'+opts(MAL_ORIGINAL.classes,'वर्ग छान्नुहोस्')+'</select></label><label class="required-field">सुरु आ.व.<select required data-m="start">'+opts(malYears,'वर्ष छान्नुहोस्')+'</select></label><label class="required-field">अन्तिम आ.व.<select required data-m="end">'+opts(malYears,'वर्ष छान्नुहोस्')+'</select></label></div><p class="area-required-note">* क्षेत्रफल अनिवार्य — रोपनी/आना/पैसा/दाम वा वर्गफिटमध्ये एउटा विधि मात्र प्रयोग गर्नुहोस्।</p><div class="grid g5 area-fields">'+[['rop','रोपनी'],['ana','आना'],['paisa','पैसा'],['dam','दाम'],['sqft','वा वर्गफिट']].map(([k,t])=>'<label>'+t+'<input data-m="'+k+'" type="number" min="0" '+(k==='ana'?'max="15"':k==='paisa'||k==='dam'?'max="3"':'')+' step="'+(k==='sqft'?'any':'1')+'" placeholder="०"></label>').join('')+'</div><div class="mal-results"><div><span>कुल रोपनी</span><b data-mo="area">—</b></div><div><span>मूल कर</span><b data-mo="base">—</b></div><div><span>जरिवाना</span><b data-mo="penalty">—</b></div><div class="mal-result-total"><span>जम्मा मालपोत</span><b data-mo="total">—</b></div></div><p class="status" data-mo="error"></p></div>';
+ el.querySelector('[data-m=end]').value=MAL_DEFAULT_END;
  for(const row of box.children)malOpen(row,false);
  box.append(el);malOpen(el,true);
  el.querySelector('.entry-toggle').onclick=()=>{const open=!el.classList.contains('is-open');for(const row of box.children)malOpen(row,false);if(open)malOpen(el,true)};
@@ -64,7 +66,7 @@ function malRenumber(){
 function malCalc(){
  const entries=[],issues=[],valid=[];
  [...$('malRows').children].forEach((el,i)=>{
-  const v=Object.fromEntries(malKeys.map(k=>[k,malField(el,k)])),active=Object.values(v).some(x=>x!=='');
+  const v=Object.fromEntries(malKeys.map(k=>[k,malField(el,k)])),active=Object.entries(v).some(([k,x])=>k==='end'?x!==MAL_DEFAULT_END&&x!=='':x!=='');
   const result=active?malParcel(v):null;const ok=result&&!result.error;
   const summary=[v.plot?'कित्ता '+v.plot:'',v.class?'वर्ग '+v.class:'',v.start&&v.end?v.start+'–'+v.end:'',ok?result.area.toFixed(4)+' रोपनी':''].filter(Boolean).join(' · ');
   malSet(el,'summary',summary||'विवरण राख्नुहोस्');malSet(el,'amount',ok?rs(result.total):'');malSet(el,'area',ok?result.area.toFixed(6):'—');
